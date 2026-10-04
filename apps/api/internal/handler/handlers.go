@@ -11,6 +11,7 @@ type Handlers struct {
 	Auth    *AuthHandler
 	OAuth   *OAuthHandler
 	Folder  *FolderHandler
+	Book    *BookHandler
 }
 
 func NewHandlers(s *server.Server, services *service.Services) *Handlers {
@@ -20,5 +21,6 @@ func NewHandlers(s *server.Server, services *service.Services) *Handlers {
 		Auth:    NewAuthHandler(s, services.Auth),
 		OAuth:   NewOAuthHandler(s, services.Auth),
 		Folder:  NewFolderHandler(s, services.Folder),
+		Book:    NewBookHandler(s, services.Book),
 	}
 }

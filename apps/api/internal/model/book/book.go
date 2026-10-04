@@ -49,8 +49,14 @@ type Book struct {
 	LastOpenedAt      time.Time          `json:"lastOpenedAt" db:"last_opened_at"`
 }
 
+type BookCursor struct {
+	LastOpenedAt time.Time `json:"lastOpenedAt"`
+	ID           uuid.UUID `json:"id"`
+}
+
 type BookChunk struct {
-	model.Base
+	model.BaseWithId
+	model.BaseWithCreatedAt
 	BookID       uuid.UUID        `json:"bookId" db:"book_id"`
 	UserID       uuid.UUID        `json:"userId" db:"user_id"`
 	PageStart    int              `json:"pageStart" db:"page_start"`

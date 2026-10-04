@@ -67,13 +67,13 @@ func (h *FolderHandler) CreateFolder(c echo.Context) error {
 func (h *FolderHandler) ListFolders(c echo.Context) error {
 	return Handle(
 		h.Handler,
-		func(c echo.Context, payload *dto.ListFoldersQuery) (*dto.ListFoldersResponse, error) {
+		func(c echo.Context, query *dto.ListFoldersQuery) (*dto.ListFoldersResponse, error) {
 			userID := middleware.GetUserID(c)
 
 			folders, err := h.folderService.GetFolders(
 				c.Request().Context(),
 				userID,
-				payload.ParentID,
+				query.ParentID,
 			)
 			if err != nil {
 				return nil, err

@@ -12,4 +12,7 @@ func RegisterV1Routes(router *echo.Group, handlers *handler.Handlers, middleware
 
 	// Register folder routes
 	registerFolderRoutes(router, handlers.Folder, middleware.Auth)
+
+	// Register book routes
+	registerBookRoutes(router, handlers.Book, middleware.Auth)
 }

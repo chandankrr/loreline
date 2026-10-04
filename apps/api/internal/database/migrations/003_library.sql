@@ -92,8 +92,7 @@ CREATE TABLE book_chunks (
             to_tsvector('english', coalesce(content, ''))
         ) STORED,
     embedding VECTOR(1536),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX book_chunks_book_user_idx ON book_chunks (book_id, user_id);

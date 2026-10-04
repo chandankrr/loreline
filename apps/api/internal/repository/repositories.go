@@ -8,6 +8,7 @@ type Repositories struct {
 	Account      *AccountRepository
 	Verification *VerificationRepository
 	Folder       *FolderRepository
+	Book         *BookRepository
 }
 
 func NewRepositories(s *server.Server) *Repositories {
@@ -17,5 +18,6 @@ func NewRepositories(s *server.Server) *Repositories {
 		Account:      NewAccountRepository(s),
 		Verification: NewVerificationRepository(s),
 		Folder:       NewFolderRepository(s),
+		Book:         NewBookRepository(s),
 	}
 }

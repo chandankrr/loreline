@@ -1,0 +1,382 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"regexp"
+	"strings"
+
+	"github.com/chandankrr/loreline/internal/dto"
+	"github.com/chandankrr/loreline/internal/logger"
+	"github.com/chandankrr/loreline/internal/model"
+	"github.com/chandankrr/loreline/internal/model/book"
+	"github.com/chandankrr/loreline/internal/repository"
+	"github.com/chandankrr/loreline/internal/server"
+	"github.com/google/uuid"
+)
+
+var ErrBookNotFound = repository.ErrBookNotFound
+
+type BookService struct {
+	server     *server.Server
+	folderRepo *repository.FolderRepository
+	bookRepo   *repository.BookRepository
+}
+
+func NewBookService(
+	server *server.Server,
+	folderRepo *repository.FolderRepository,
+	bookRepo *repository.BookRepository,
+) *BookService {
+	return &BookService{
+		server:     server,
+		folderRepo: folderRepo,
+		bookRepo:   bookRepo,
+	}
+}
+
+func (s *BookService) CreateBook(
+	ctx context.Context,
+	userID uuid.UUID,
+	payload *dto.CreateBookPayload,
+) (*book.Book, string, error) {
+	logger := logger.GetLogger(ctx)
+
+	if payload.FolderID != nil {
+		if _, err := s.folderRepo.GetFolderByID(ctx, userID, *payload.FolderID); err != nil {
+			if errors.Is(err, ErrFolderNotFound) {
+				logger.Error().
+					Err(err).
+					Str("folder_id", payload.FolderID.String()).
+					Msg("folder not found")
+
+				return nil, "", ErrFolderNotFound
+			}
+
+			logger.Error().
+				Err(err).
+				Str("folder_id", payload.FolderID.String()).
+				Msg("failed to get folder")
+
+			return nil, "", err
+		}
+	}
+
+	bookID := uuid.New()
+	safeName := sanitizeFilename(payload.Filename)
+
+	// Generate S3 object key
+	objectKey := fmt.Sprintf(
+		"users/%s/books/%s/%s",
+		userID,
+		bookID,
+		safeName,
+	)
+
+	// Generate title if one wasn't provided
+	title := payload.Title
+	if title == nil || strings.TrimSpace(*title) == "" {
+		detectedTitle := detectTitle(payload.Filename)
+		title = &detectedTitle
+	}
+
+	// TODO: Create presigned upload URL
+
+	createdBook, err := s.bookRepo.CreateBook(
+		ctx,
+		userID,
+		bookID,
+		&repository.CreateBookParams{
+			FolderID:         payload.FolderID,
+			Title:            *title,
+			Author:           payload.Author,
+			ObjectKey:        objectKey,
+			OriginalFilename: payload.Filename,
+			FileSize:         payload.FileSize,
+		},
+	)
+	if err != nil {
+		logger.Error().
+			Err(err).
+			Str("title", *title).
+			Msg("failed to create book")
+
+		return nil, "", err
+	}
+
+	logger.Info().
+		Str("event", "create_book").
+		Str("book_id", createdBook.ID.String()).
+		Str("title", createdBook.Title).
+		Str("parent_id", func() string {
+			if createdBook.FolderID != nil {
+				return createdBook.FolderID.String()
+			}
+			return ""
+		}()).
+		Msg("Book created successfully")
+
+	return createdBook, "", nil
+}
+
+func (s *BookService) GetBooks(
+	ctx context.Context,
+	userID uuid.UUID,
+	query *dto.ListBooksQuery,
+) (*model.PaginatedResponse[book.Book], error) {
+	logger := logger.GetLogger(ctx)
+
+	books, err := s.bookRepo.GetBooks(ctx, userID, query)
+	if err != nil {
+		logger.Error().
+			Err(err).
+			Msg("failed to fetch books")
+
+		return nil, err
+	}
+
+	return books, err
+}
+
+func (s *BookService) GetBook(
+	ctx context.Context,
+	userID uuid.UUID,
+	bookID uuid.UUID,
+) (*book.Book, error) {
+	logger := logger.GetLogger(ctx)
+
+	book, err := s.bookRepo.GetBookByID(ctx, userID, bookID)
+	if err != nil {
+		if errors.Is(err, ErrBookNotFound) {
+			logger.Error().
+				Err(err).
+				Str("book_id", bookID.String()).
+				Msg("book not found")
+
+			return nil, ErrBookNotFound
+		}
+
+		logger.Error().
+			Err(err).
+			Str("book_id", bookID.String()).
+			Msg("failed to get book")
+
+		return nil, err
+	}
+
+	return book, nil
+}
+
+func (s *BookService) UpdateBook(
+	ctx context.Context,
+	userID uuid.UUID,
+	payload *dto.UpdateBookPayload,
+) (*book.Book, error) {
+	logger := logger.GetLogger(ctx)
+
+	existingBook, err := s.bookRepo.GetBookByID(ctx, userID, payload.ID)
+	if err != nil {
+		if errors.Is(err, ErrBookNotFound) {
+			logger.Error().
+				Err(err).
+				Str("book_id", payload.ID.String()).
+				Msg("book not found")
+
+			return nil, ErrBookNotFound
+		}
+
+		logger.Error().
+			Err(err).
+			Str("book_id", payload.ID.String()).
+			Msg("failed to get book for updating")
+
+		return nil, err
+	}
+
+	var lastPage *int
+
+	if payload.LastPage != nil {
+		value := min(*payload.LastPage, existingBook.PageCount)
+		lastPage = &value
+	}
+
+	updatedBook, err := s.bookRepo.UpdateBook(
+		ctx,
+		userID,
+		payload.ID,
+		&repository.UpdateBookParams{
+			Title:        payload.Title,
+			Author:       payload.Author,
+			LastPage:     lastPage,
+			Progress:     payload.Progress,
+			LastOpenedAt: payload.LastOpenedAt,
+		},
+	)
+	if err != nil {
+		if errors.Is(err, ErrBookNotFound) {
+			logger.Error().
+				Err(err).
+				Str("book_id", payload.ID.String()).
+				Msg("book not found")
+
+			return nil, ErrBookNotFound
+		}
+
+		logger.Error().
+			Err(err).
+			Str("book_id", payload.ID.String()).
+			Msg("failed to update book")
+
+		return nil, err
+	}
+
+	fieldsMap := make(map[string]any)
+
+	if payload.Title != nil {
+		fieldsMap["title"] = *payload.Title
+	}
+
+	if payload.Author != nil {
+		fieldsMap["author"] = *payload.Author
+	}
+
+	if payload.LastPage != nil {
+		fieldsMap["last_page"] = *lastPage
+	}
+
+	if payload.Progress != nil {
+		fieldsMap["progress"] = *payload.Progress
+	}
+
+	if payload.LastOpenedAt != nil {
+		fieldsMap["last_opened_at"] = *payload.LastOpenedAt
+	}
+
+	logger.Info().
+		Str("event", "update_book").
+		Str("book_id", updatedBook.ID.String()).
+		Fields(fieldsMap).
+		Msg("book updated successfully")
+
+	return updatedBook, err
+}
+
+func (s *BookService) MoveBook(
+	ctx context.Context,
+	userID uuid.UUID,
+	bookID uuid.UUID,
+	folderID *uuid.UUID,
+) (*book.Book, error) {
+	logger := logger.GetLogger(ctx)
+
+	if folderID != nil {
+		if _, err := s.folderRepo.GetFolderByID(ctx, userID, *folderID); err != nil {
+			if errors.Is(err, ErrFolderNotFound) {
+				logger.Error().
+					Err(err).
+					Str("folder_id", folderID.String()).
+					Msg("folder not found")
+
+				return nil, ErrFolderNotFound
+			}
+
+			logger.Error().
+				Err(err).
+				Str("folder_id", folderID.String()).
+				Msg("failed to get folder")
+
+			return nil, err
+		}
+	}
+
+	movedBook, err := s.bookRepo.MoveBook(ctx, userID, bookID, folderID)
+	if err != nil {
+		if errors.Is(err, ErrBookNotFound) {
+			logger.Error().
+				Err(err).
+				Str("book_id", bookID.String()).
+				Msg("book not found")
+
+			return nil, ErrBookNotFound
+		}
+
+		logger.Error().
+			Err(err).
+			Str("book_id", bookID.String()).
+			Msg("failed to move book")
+
+		return nil, err
+	}
+
+	logger.Info().
+		Str("event", "move_book").
+		Str("book_id", movedBook.ID.String()).
+		Str("folder_id", func() string {
+			if movedBook.FolderID != nil {
+				return movedBook.FolderID.String()
+			}
+			return ""
+		}()).
+		Msg("book moved successfully")
+
+	return movedBook, nil
+}
+
+func (s *BookService) DeleteBook(
+	ctx context.Context,
+	userID uuid.UUID,
+	bookID uuid.UUID,
+) error {
+	logger := logger.GetLogger(ctx)
+
+	deletedBook, err := s.bookRepo.DeleteBook(ctx, userID, bookID)
+	if err != nil {
+		if errors.Is(err, ErrBookNotFound) {
+			logger.Error().
+				Err(err).
+				Str("book_id", bookID.String()).
+				Msg("book not found")
+
+			return ErrBookNotFound
+		}
+
+		logger.Error().
+			Err(err).
+			Str("book_id", bookID.String()).
+			Msg("failed to delete book")
+
+		return err
+	}
+
+	// TODO: Delete the book file from S3
+
+	logger.Info().
+		Str("event", "delete_book").
+		Str("book_id", deletedBook.ID.String()).
+		Msg("book deleted successfully")
+
+	return nil
+}
+
+func sanitizeFilename(filename string) string {
+	name := regexp.MustCompile(`[^a-zA-Z0-9._-]`).ReplaceAllString(filename, "-")
+
+	if len(name) > 120 {
+		name = name[len(name)-120:]
+	}
+
+	return name
+}
+
+func detectTitle(filename string) string {
+	title := strings.TrimSuffix(filename, filepath.Ext(filename))
+	title = strings.NewReplacer(
+		"+", " ",
+		"-", " ",
+		"_", " ",
+	).Replace(title)
+
+	return strings.Join(strings.Fields(title), " ")
+}
