@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/chandankrr/loreline/internal/dto"
+	"github.com/chandankrr/loreline/internal/lib/aws"
 	"github.com/chandankrr/loreline/internal/logger"
 	"github.com/chandankrr/loreline/internal/model"
 	"github.com/chandankrr/loreline/internal/model/book"
@@ -23,17 +24,20 @@ type BookService struct {
 	server     *server.Server
 	folderRepo *repository.FolderRepository
 	bookRepo   *repository.BookRepository
+	awsClient  *aws.AWS
 }
 
 func NewBookService(
 	server *server.Server,
 	folderRepo *repository.FolderRepository,
 	bookRepo *repository.BookRepository,
+	awsClient *aws.AWS,
 ) *BookService {
 	return &BookService{
 		server:     server,
 		folderRepo: folderRepo,
 		bookRepo:   bookRepo,
+		awsClient:  awsClient,
 	}
 }
 
@@ -82,7 +86,21 @@ func (s *BookService) CreateBook(
 		title = &detectedTitle
 	}
 
-	// TODO: Create presigned upload URL
+	// Generate presigned upload URL
+	uploadURL, err := s.awsClient.S3.CreateUploadURL(
+		ctx,
+		objectKey,
+		payload.ContentType,
+		payload.FileSize,
+	)
+	if err != nil {
+		logger.Error().
+			Err(err).
+			Str("object_key", objectKey).
+			Msg("failed to create presigned upload URL")
+
+		return nil, "", err
+	}
 
 	createdBook, err := s.bookRepo.CreateBook(
 		ctx,
@@ -118,7 +136,7 @@ func (s *BookService) CreateBook(
 		}()).
 		Msg("Book created successfully")
 
-	return createdBook, "", nil
+	return createdBook, uploadURL, nil
 }
 
 func (s *BookService) GetBooks(

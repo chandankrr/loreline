@@ -20,6 +20,7 @@ type Config struct {
 	Integration   IntegrationConfig    `koanf:"integration" validate:"required"`
 	Auth          AuthConfig           `koanf:"auth" validate:"required"`
 	OAuth         OAuthConfig          `koanf:"oauth" validate:"required"`
+	AWS           AWSConfig            `koanf:"aws" validate:"required"`
 	Observability *ObservabilityConfig `koanf:"observability"`
 }
 
@@ -73,6 +74,14 @@ type OAuthConfig struct {
 type OAuthProviderConfig struct {
 	ClientID     string `koanf:"client_id" validate:"required"`
 	ClientSecret string `koanf:"client_secret" validate:"required"`
+}
+
+type AWSConfig struct {
+	Region          string `koanf:"region" validate:"required"`
+	AccessKeyID     string `koanf:"access_key_id" validate:"required"`
+	SecretAccessKey string `koanf:"secret_access_key" validate:"required"`
+	UploadBucket    string `koanf:"upload_bucket" validate:"required"`
+	EndpointURL     string `koanf:"endpoint_url"`
 }
 
 func LoadConfig() (*Config, error) {
