@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
+	"github.com/chandankrr/loreline/internal/dto"
+	"github.com/chandankrr/loreline/internal/lib/aws"
 	"github.com/chandankrr/loreline/internal/logger"
 	"github.com/chandankrr/loreline/internal/model/folder"
 	"github.com/chandankrr/loreline/internal/repository"
@@ -23,15 +26,21 @@ var (
 type FolderService struct {
 	server     *server.Server
 	folderRepo *repository.FolderRepository
+	bookRepo   *repository.BookRepository
+	awsClient  *aws.AWS
 }
 
 func NewFolderService(
 	server *server.Server,
 	folderRepo *repository.FolderRepository,
+	bookRepo *repository.BookRepository,
+	awsClient *aws.AWS,
 ) *FolderService {
 	return &FolderService{
 		server:     server,
 		folderRepo: folderRepo,
+		bookRepo:   bookRepo,
+		awsClient:  awsClient,
 	}
 }
 
@@ -294,7 +303,33 @@ func (s *FolderService) DeleteFolder(
 ) error {
 	logger := logger.GetLogger(ctx)
 
-	err := s.folderRepo.DeleteFolder(ctx, userID, folderID)
+	limit := 100
+
+	// Fetch all books belonging to this folder
+	books, err := s.bookRepo.GetBooks(ctx, userID, &dto.ListBooksQuery{
+		FolderID: &folderID,
+		Limit:    &limit,
+	})
+	if err != nil {
+		logger.Error().
+			Err(err).
+			Str("folder_id", folderID.String()).
+			Msg("failed to fetch books for folder deletion")
+
+		return err
+	}
+
+	var objectKeys []string
+
+	// Extract object keys
+	for _, b := range books.Data {
+		if b.ObjectKey != "" {
+			objectKeys = append(objectKeys, b.ObjectKey)
+		}
+	}
+
+	// Delete the folder
+	err = s.folderRepo.DeleteFolder(ctx, userID, folderID)
 	if err != nil {
 		logger.Error().
 			Err(err).
@@ -304,7 +339,20 @@ func (s *FolderService) DeleteFolder(
 		return err
 	}
 
-	// TODO: Delete all related books from S3
+	// Delete all related files from S3 asynchronously using batch deletion
+	if len(objectKeys) > 0 {
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+
+			if err := s.awsClient.S3.DeleteObjects(ctx, objectKeys); err != nil {
+				logger.Error().
+					Err(err).
+					Strs("object_keys", objectKeys).
+					Msg("failed to delete folder books from S3")
+			}
+		}()
+	}
 
 	logger.Info().
 		Str("event", "folder_deleted").

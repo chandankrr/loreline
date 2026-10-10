@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/chandankrr/loreline/internal/dto"
 	"github.com/chandankrr/loreline/internal/lib/aws"
@@ -155,7 +156,7 @@ func (s *BookService) GetBooks(
 		return nil, err
 	}
 
-	return books, err
+	return books, nil
 }
 
 func (s *BookService) GetBook(
@@ -165,7 +166,7 @@ func (s *BookService) GetBook(
 ) (*book.Book, error) {
 	logger := logger.GetLogger(ctx)
 
-	book, err := s.bookRepo.GetBookByID(ctx, userID, bookID)
+	existingBook, err := s.bookRepo.GetBookByID(ctx, userID, bookID)
 	if err != nil {
 		if errors.Is(err, ErrBookNotFound) {
 			logger.Error().
@@ -184,7 +185,7 @@ func (s *BookService) GetBook(
 		return nil, err
 	}
 
-	return book, nil
+	return existingBook, nil
 }
 
 func (s *BookService) UpdateBook(
@@ -278,7 +279,7 @@ func (s *BookService) UpdateBook(
 		Fields(fieldsMap).
 		Msg("book updated successfully")
 
-	return updatedBook, err
+	return updatedBook, nil
 }
 
 func (s *BookService) MoveBook(
@@ -368,7 +369,17 @@ func (s *BookService) DeleteBook(
 		return err
 	}
 
-	// TODO: Delete the book file from S3
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+
+		if err := s.awsClient.S3.DeleteObject(ctx, deletedBook.ObjectKey); err != nil {
+			logger.Error().
+				Err(err).
+				Str("object_key", deletedBook.ObjectKey).
+				Msg("failed to delete book object from S3")
+		}
+	}()
 
 	logger.Info().
 		Str("event", "delete_book").

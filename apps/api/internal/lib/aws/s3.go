@@ -7,6 +7,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 )
 
 type S3Client struct {
@@ -119,6 +120,27 @@ func (s *S3Client) DeleteObject(ctx context.Context, objectKey string) error {
 		&s3.DeleteObjectInput{
 			Bucket: aws.String(s.bucket),
 			Key:    aws.String(objectKey),
+		},
+	)
+
+	return err
+}
+
+func (s *S3Client) DeleteObjects(ctx context.Context, objectKeys []string) error {
+	objects := make([]types.ObjectIdentifier, len(objectKeys))
+	for i, key := range objectKeys {
+		objects[i] = types.ObjectIdentifier{
+			Key: aws.String(key),
+		}
+	}
+
+	_, err := s.client.DeleteObjects(
+		ctx,
+		&s3.DeleteObjectsInput{
+			Bucket: aws.String(s.bucket),
+			Delete: &types.Delete{
+				Objects: objects,
+			},
 		},
 	)
 

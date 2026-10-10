@@ -25,7 +25,7 @@ func NewServices(s *server.Server, repos *repository.Repositories) (*Services, e
 	return &Services{
 		Job:    s.Job,
 		Auth:   NewAuthService(s, repos.User, repos.Session, repos.Account, repos.Verification),
-		Folder: NewFolderService(s, repos.Folder),
+		Folder: NewFolderService(s, repos.Folder, repos.Book, awsClient),
 		Book:   NewBookService(s, repos.Folder, repos.Book, awsClient),
 	}, nil
 }

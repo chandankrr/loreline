@@ -926,7 +926,7 @@ func (s *AuthService) ForgotPassword(ctx context.Context, email string) error {
 	// email and create a password.
 
 	// This flow is therefore for both:
-	//	forgot password and set password for OAuth-only account
+	// forgot password and set password for OAuth-only account
 
 	latest, err := s.verificationRepo.GetLatestByIdentifierAndType(
 		ctx,
