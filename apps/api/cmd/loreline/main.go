@@ -17,6 +17,7 @@ import (
 	"github.com/chandankrr/loreline/internal/router"
 	"github.com/chandankrr/loreline/internal/server"
 	"github.com/chandankrr/loreline/internal/service"
+	"github.com/chandankrr/loreline/internal/worker"
 )
 
 const DefaultContextTimeout = 30
@@ -45,7 +46,7 @@ func main() {
 		log.Fatal().Err(err).Msg("failed to initialize server")
 	}
 
-	// Register OAuth providers with goth
+	// Register OAuth providers
 	oauth.Setup(cfg)
 
 	// Initialize repositories, services, and handlers
@@ -62,24 +63,44 @@ func main() {
 	// Setup HTTP server
 	srv.SetupHTTPServer(r)
 
+	// Initialize worker
+	w := worker.New(cfg, &log, services)
+	if err := w.Start(); err != nil {
+		log.Fatal().Err(err).Msg("failed to start background worker")
+	}
+
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
 
 	// Start server
 	go func() {
 		if err = srv.Start(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatal().Err(err).Msg("failed to start server")
 		}
+
+		stop()
 	}()
 
 	// Wait for interrupt signal to gracefully shutdown the server
 	<-ctx.Done()
-	ctx, cancel := context.WithTimeout(context.Background(), DefaultContextTimeout*time.Second)
+	shutdownCtx, cancel := context.WithTimeout(
+		context.Background(),
+		DefaultContextTimeout*time.Second,
+	)
+	defer cancel()
 
-	if err = srv.Shutdown(ctx); err != nil {
+	// 1. Stop HTTP so nothing new gets enqueued
+	if err = srv.Shutdown(shutdownCtx); err != nil {
 		log.Fatal().Err(err).Msg("server forced to shutdown")
 	}
-	stop()
-	cancel()
+
+	// 2. Stop background worker
+	w.Stop()
+
+	// 3. Close job client, DB, and Redis
+	if err := srv.Close(); err != nil {
+		log.Error().Err(err).Msg("failed to close server resources")
+	}
 
 	log.Info().Msg("server exited properly")
 }

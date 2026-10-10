@@ -10,7 +10,7 @@ import (
 )
 
 type Services struct {
-	Job    *job.JobService
+	Job    *job.Client
 	Auth   *AuthService
 	Folder *FolderService
 	Book   *BookService

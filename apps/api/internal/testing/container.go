@@ -115,11 +115,11 @@ func SetupTestDB(t *testing.T) (*TestDB, func()) {
 				break
 			} else {
 				lastErr = err
-				logger.Warn().Err(err).Msg("Failed to ping database, will retry")
+				logger.Warn().Err(err).Msg("failed to ping database, will retry")
 				db.Pool.Close() // Close the failed connection
 			}
 		} else {
-			logger.Warn().Err(lastErr).Msgf("Failed to connect to database (attempt %d/5)", i+1)
+			logger.Warn().Err(lastErr).Msgf("failed to connect to database (attempt %d/5)", i+1)
 		}
 	}
 	require.NoError(t, lastErr, "failed to connect to database after multiple attempts")

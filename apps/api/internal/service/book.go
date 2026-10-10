@@ -134,7 +134,7 @@ func (s *BookService) CreateBook(
 			}
 			return ""
 		}()).
-		Msg("Book created successfully")
+		Msg("book created successfully")
 
 	return createdBook, uploadURL, nil
 }

@@ -22,11 +22,15 @@ type Server struct {
 	LoggerService *loggerPkg.LoggerService
 	DB            *database.Database
 	Redis         *redis.Client
+	Job           *job.Client
 	httpServer    *http.Server
-	Job           *job.JobService
 }
 
-func New(cfg *config.Config, logger *zerolog.Logger, loggerService *loggerPkg.LoggerService) (*Server, error) {
+func New(
+	cfg *config.Config,
+	logger *zerolog.Logger,
+	loggerService *loggerPkg.LoggerService,
+) (*Server, error) {
 	db, err := database.New(cfg, logger, loggerService)
 	if err != nil {
 		return nil, fmt.Errorf("failed to initialize database: %w", err)
@@ -34,7 +38,8 @@ func New(cfg *config.Config, logger *zerolog.Logger, loggerService *loggerPkg.Lo
 
 	// Redis client with New Relic integration
 	redisClient := redis.NewClient(&redis.Options{
-		Addr: cfg.Redis.Address,
+		Addr:     cfg.Redis.Address,
+		Password: cfg.Redis.Password,
 	})
 
 	// Add New Relic Redis hooks if available
@@ -47,18 +52,11 @@ func New(cfg *config.Config, logger *zerolog.Logger, loggerService *loggerPkg.Lo
 	defer cancel()
 
 	if err := redisClient.Ping(ctx).Err(); err != nil {
-		logger.Error().Err(err).Msg("Failed to connect to Redis, continuing without Redis")
-		// Don't fail startup if Redis is unavailable
+		logger.Fatal().Err(err).Msg("Failed to connect to Redis")
 	}
 
-	// job service
-	jobService := job.NewJobService(logger, cfg)
-	jobService.InitHandlers(cfg, logger)
-
-	// Start job server
-	if err := jobService.Start(); err != nil {
-		return nil, err
-	}
+	// Initialize job client
+	jobClient := job.NewClient(cfg)
 
 	server := &Server{
 		Config:        cfg,
@@ -66,7 +64,7 @@ func New(cfg *config.Config, logger *zerolog.Logger, loggerService *loggerPkg.Lo
 		LoggerService: loggerService,
 		DB:            db,
 		Redis:         redisClient,
-		Job:           jobService,
+		Job:           jobClient,
 	}
 
 	// Start metrics collection
@@ -103,12 +101,20 @@ func (s *Server) Shutdown(ctx context.Context) error {
 		return fmt.Errorf("failed to shutdown HTTP server: %w", err)
 	}
 
+	return nil
+}
+
+func (s *Server) Close() error {
+	if err := s.Job.Close(); err != nil {
+		return fmt.Errorf("failed to close job client: %w", err)
+	}
+
 	if err := s.DB.Close(); err != nil {
 		return fmt.Errorf("failed to close database connection: %w", err)
 	}
 
-	if s.Job != nil {
-		s.Job.Stop()
+	if err := s.Redis.Close(); err != nil {
+		return fmt.Errorf("failed to close redis connection: %w", err)
 	}
 
 	return nil

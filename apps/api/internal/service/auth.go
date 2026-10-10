@@ -819,14 +819,10 @@ func (s *AuthService) VerifyEmail(ctx context.Context, email, code string) error
 		return err
 	}
 
-	if s.server.Job != nil && s.server.Job.Client != nil {
-		if _, err := s.server.Job.Client.EnqueueContext(ctx, task); err != nil {
-			logger.Error().
-				Err(err).
-				Msg("failed to enqueue welcome email task")
-
-			return err
-		}
+	if _, err := s.server.Job.Enqueue(ctx, task); err != nil {
+		logger.Error().
+			Err(err).
+			Msg("failed to enqueue welcome email task")
 	}
 
 	logger.Info().
@@ -1012,14 +1008,12 @@ func (s *AuthService) ForgotPassword(ctx context.Context, email string) error {
 		return err
 	}
 
-	if s.server.Job != nil && s.server.Job.Client != nil {
-		if _, err := s.server.Job.Client.EnqueueContext(ctx, task); err != nil {
-			logger.Error().
-				Err(err).
-				Msg("failed to enqueue password reset task")
+	if _, err := s.server.Job.Enqueue(ctx, task); err != nil {
+		logger.Error().
+			Err(err).
+			Msg("failed to enqueue password reset task")
 
-			return err
-		}
+		return err
 	}
 
 	logger.Info().
@@ -1292,10 +1286,9 @@ func (s *AuthService) sendVerificationEmail(ctx context.Context, email string) e
 		return err
 	}
 
-	if s.server.Job != nil && s.server.Job.Client != nil {
-		if _, err := s.server.Job.Client.EnqueueContext(ctx, task); err != nil {
-			return err
-		}
+	_, err = s.server.Job.Enqueue(ctx, task)
+	if err != nil {
+		return err
 	}
 
 	return nil
