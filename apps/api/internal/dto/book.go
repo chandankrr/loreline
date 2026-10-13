@@ -117,3 +117,7 @@ func (p *DeleteBookPayload) Validate() error {
 	validate := validator.New()
 	return validate.Struct(p)
 }
+
+type DownloadBookResponse struct {
+	URL string `json:"url"`
+}

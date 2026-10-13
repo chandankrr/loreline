@@ -226,3 +226,31 @@ func (h *BookHandler) CompleteBook(c echo.Context) error {
 		&dto.GetBookPayload{},
 	)(c)
 }
+
+func (h *BookHandler) DownloadBook(c echo.Context) error {
+	return Handle(
+		h.Handler,
+		func(c echo.Context, payload *dto.GetBookPayload) (*dto.DownloadBookResponse, error) {
+			userID := middleware.GetUserID(c)
+
+			url, err := h.bookService.GetBookDownloadURL(
+				c.Request().Context(),
+				userID,
+				payload.ID,
+			)
+			if err != nil {
+				if errors.Is(err, service.ErrBookNotFound) {
+					return nil, errs.NewNotFoundError("Book doesn't exist", false, nil)
+				}
+
+				return nil, err
+			}
+
+			return &dto.DownloadBookResponse{
+				URL: url,
+			}, nil
+		},
+		http.StatusOK,
+		&dto.GetBookPayload{},
+	)(c)
+}

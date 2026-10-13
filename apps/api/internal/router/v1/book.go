@@ -20,4 +20,5 @@ func registerBookRoutes(
 	books.POST("/:id/move", h.MoveBook)
 	books.DELETE("/:id", h.DeleteBook)
 	books.POST("/:id/complete", h.CompleteBook)
+	books.GET("/:id/download-url", h.DownloadBook)
 }
