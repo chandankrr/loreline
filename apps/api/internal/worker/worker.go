@@ -38,6 +38,9 @@ func (w *Worker) Start() error {
 	mux.HandleFunc(job.TaskEmailVerification, w.handleEmailVerificationTask)
 	mux.HandleFunc(job.TaskPasswordReset, w.handlePasswordResetTask)
 
+	mux.HandleFunc(job.TaskBookPrepare, w.handleBookPrepareTask)
+	mux.HandleFunc(job.TaskBookIndex, w.handleBookIndexTask)
+
 	w.logger.Info().Msg("starting background job server")
 	if err := w.server.Start(mux); err != nil {
 		return err

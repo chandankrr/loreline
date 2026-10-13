@@ -32,7 +32,8 @@ func NewWelcomeEmailTask(to, firstName, baseURL string) (*asynq.Task, error) {
 	return asynq.NewTask(TaskWelcome, payload,
 		asynq.MaxRetry(3),
 		asynq.Queue("default"),
-		asynq.Timeout(30*time.Second)), nil
+		asynq.Timeout(30*time.Second),
+	), nil
 }
 
 type EmailVerificationPayload struct {
@@ -54,7 +55,8 @@ func NewEmailVerificationTask(to, code, baseURL string) (*asynq.Task, error) {
 	return asynq.NewTask(TaskEmailVerification, payload,
 		asynq.MaxRetry(3),
 		asynq.Queue("critical"),
-		asynq.Timeout(30*time.Second)), nil
+		asynq.Timeout(30*time.Second),
+	), nil
 }
 
 type PasswordResetPayload struct {
@@ -76,5 +78,6 @@ func NewPasswordResetTask(to, resetURL, baseURL string) (*asynq.Task, error) {
 	return asynq.NewTask(TaskPasswordReset, payload,
 		asynq.MaxRetry(3),
 		asynq.Queue("critical"),
-		asynq.Timeout(30*time.Second)), nil
+		asynq.Timeout(30*time.Second),
+	), nil
 }

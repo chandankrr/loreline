@@ -114,6 +114,26 @@ func (s *S3Client) HeadObject(
 	return result, nil
 }
 
+func (s *S3Client) ReadObjectPrefix(
+	ctx context.Context,
+	objectKey string,
+) ([]byte, error) {
+	result, err := s.client.GetObject(
+		ctx,
+		&s3.GetObjectInput{
+			Bucket: aws.String(s.bucket),
+			Key:    aws.String(objectKey),
+			Range:  aws.String("bytes=0-4"),
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer result.Body.Close()
+
+	return io.ReadAll(io.LimitReader(result.Body, 5))
+}
+
 func (s *S3Client) DeleteObject(ctx context.Context, objectKey string) error {
 	_, err := s.client.DeleteObject(
 		ctx,

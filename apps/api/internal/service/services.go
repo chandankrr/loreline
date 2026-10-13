@@ -5,6 +5,7 @@ import (
 
 	"github.com/chandankrr/loreline/internal/lib/aws"
 	"github.com/chandankrr/loreline/internal/lib/job"
+	"github.com/chandankrr/loreline/internal/lib/pdf"
 	"github.com/chandankrr/loreline/internal/repository"
 	"github.com/chandankrr/loreline/internal/server"
 )
@@ -26,6 +27,6 @@ func NewServices(s *server.Server, repos *repository.Repositories) (*Services, e
 		Job:    s.Job,
 		Auth:   NewAuthService(s, repos.User, repos.Session, repos.Account, repos.Verification),
 		Folder: NewFolderService(s, repos.Folder, repos.Book, awsClient),
-		Book:   NewBookService(s, repos.Folder, repos.Book, awsClient),
+		Book:   NewBookService(s, repos.Folder, repos.Book, awsClient, pdf.NewExtractor()),
 	}, nil
 }

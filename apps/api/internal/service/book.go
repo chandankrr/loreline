@@ -9,8 +9,11 @@ import (
 	"strings"
 	"time"
 
+	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/chandankrr/loreline/internal/dto"
 	"github.com/chandankrr/loreline/internal/lib/aws"
+	"github.com/chandankrr/loreline/internal/lib/job"
+	"github.com/chandankrr/loreline/internal/lib/pdf"
 	"github.com/chandankrr/loreline/internal/logger"
 	"github.com/chandankrr/loreline/internal/model"
 	"github.com/chandankrr/loreline/internal/model/book"
@@ -19,13 +22,19 @@ import (
 	"github.com/google/uuid"
 )
 
-var ErrBookNotFound = repository.ErrBookNotFound
+var (
+	ErrBookNotFound     = repository.ErrBookNotFound
+	ErrFileNotFound     = errors.New("file not found")
+	ErrIncompletePDF    = errors.New("PDF is incomplete or corrupted")
+	ErrInvalidPDFHeader = errors.New("invalid PDF header")
+)
 
 type BookService struct {
 	server     *server.Server
 	folderRepo *repository.FolderRepository
 	bookRepo   *repository.BookRepository
 	awsClient  *aws.AWS
+	extractor  pdf.Extractor
 }
 
 func NewBookService(
@@ -33,12 +42,14 @@ func NewBookService(
 	folderRepo *repository.FolderRepository,
 	bookRepo *repository.BookRepository,
 	awsClient *aws.AWS,
+	extractor pdf.Extractor,
 ) *BookService {
 	return &BookService{
 		server:     server,
 		folderRepo: folderRepo,
 		bookRepo:   bookRepo,
 		awsClient:  awsClient,
+		extractor:  extractor,
 	}
 }
 
@@ -387,6 +398,160 @@ func (s *BookService) DeleteBook(
 		Msg("book deleted successfully")
 
 	return nil
+}
+
+func (s *BookService) CompleteBookUpload(
+	ctx context.Context,
+	userID, bookID uuid.UUID,
+) (*book.Book, error) {
+	logger := logger.GetLogger(ctx)
+
+	existingBook, err := s.bookRepo.GetBookByID(ctx, userID, bookID)
+	if err != nil {
+		if errors.Is(err, ErrBookNotFound) {
+			logger.Error().
+				Err(err).
+				Str("book_id", bookID.String()).
+				Msg("book not found")
+
+			return nil, ErrBookNotFound
+		}
+
+		logger.Error().
+			Err(err).
+			Str("book_id", bookID.String()).
+			Msg("failed to get book for upload completion")
+
+		return nil, err
+	}
+
+	if existingBook.Status == book.BookStatusReady {
+		return existingBook, nil
+	}
+
+	head, err := s.awsClient.S3.HeadObject(ctx, existingBook.ObjectKey)
+	if err != nil {
+		var noKey *s3types.NoSuchKey
+		var notFound *s3types.NotFound
+		if errors.As(err, &noKey) || errors.As(err, &notFound) {
+			logger.Warn().
+				Str("book_id", bookID.String()).
+				Str("object_key", existingBook.ObjectKey).
+				Msg("uploaded file not found in S3")
+
+			return nil, ErrFileNotFound
+		}
+
+		logger.Error().
+			Err(err).
+			Str("book_id", bookID.String()).
+			Str("object_key", existingBook.ObjectKey).
+			Msg("failed to verify uploaded file")
+
+		return nil, fmt.Errorf("failed to verify uploaded file: %w", err)
+	}
+
+	if head.ContentLength == nil ||
+		*head.ContentLength != existingBook.FileSize {
+		logger.Warn().
+			Str("book_id", bookID.String()).
+			Int64("expected_size", existingBook.FileSize).
+			Int64("actual_size", *head.ContentLength).
+			Msg("uploaded file size mismatch (incomplete PDF)")
+
+		return nil, ErrIncompletePDF
+	}
+
+	signature, err := s.awsClient.S3.ReadObjectPrefix(ctx, existingBook.ObjectKey)
+	if err != nil {
+		logger.Error().
+			Err(err).
+			Str("book_id", bookID.String()).
+			Msg("failed to read PDF header")
+
+		return nil, fmt.Errorf("failed to read PDF signature: %w", err)
+	}
+
+	if string(signature) != "%PDF-" {
+		logger.Warn().
+			Str("book_id", bookID.String()).
+			Str("detected_signature", string(signature)).
+			Msg("invalid PDF file signature")
+
+		return nil, ErrInvalidPDFHeader
+	}
+
+	updatedBook, err := s.bookRepo.MarkBookProcessing(ctx, userID, bookID)
+	if err != nil {
+		if errors.Is(err, ErrBookNotFound) {
+			logger.Error().
+				Err(err).
+				Str("book_id", bookID.String()).
+				Msg("book not found")
+
+			return nil, ErrBookNotFound
+		}
+
+		logger.Error().
+			Err(err).
+			Str("book_id", bookID.String()).
+			Msg("failed to mark book processing")
+
+		return nil, err
+	}
+
+	task, err := job.NewBookPrepareTask(bookID, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	if _, err := s.server.Job.Enqueue(ctx, task); err != nil {
+		logger.Error().
+			Err(err).
+			Msg("failed to enqueue book prepare task")
+
+		return nil, fmt.Errorf("failed to schedule book prepare task: %w", err)
+	}
+
+	return updatedBook, nil
+}
+
+func (s *BookService) GetBookDownloadURL(
+	ctx context.Context,
+	userID, bookID uuid.UUID,
+) (string, error) {
+	logger := logger.GetLogger(ctx)
+
+	book, err := s.bookRepo.GetBookByID(ctx, userID, bookID)
+	if err != nil {
+		if errors.Is(err, ErrBookNotFound) {
+			logger.Error().
+				Err(err).
+				Str("book_id", bookID.String()).
+				Msg("book not found")
+
+			return "", ErrBookNotFound
+		}
+
+		logger.Error().
+			Err(err).
+			Str("book_id", bookID.String()).
+			Msg("failed to get book")
+
+		return "", err
+	}
+
+	downloadURL, err := s.awsClient.S3.CreateDownloadURL(ctx, book.ObjectKey)
+	if err != nil {
+		logger.Error().
+			Err(err).
+			Str("object_key", book.ObjectKey).
+			Msg("failed to create presigned download URL")
+
+		return "", err
+	}
+
+	return downloadURL, nil
 }
 
 func sanitizeFilename(filename string) string {

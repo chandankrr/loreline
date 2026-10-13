@@ -20,12 +20,11 @@ func (w *Worker) handleWelcomeEmailTask(ctx context.Context, t *asynq.Task) erro
 		Str("to", p.To).
 		Msg("processing welcome email task")
 
-	err := w.email.SendWelcomeEmail(
+	if err := w.email.SendWelcomeEmail(
 		p.To,
 		p.FirstName,
 		p.BaseURL,
-	)
-	if err != nil {
+	); err != nil {
 		w.logger.Error().
 			Err(err).
 			Str("type", "welcome").
@@ -54,12 +53,11 @@ func (w *Worker) handleEmailVerificationTask(ctx context.Context, t *asynq.Task)
 		Str("to", p.To).
 		Msg("processing email verification task")
 
-	err := w.email.SendEmailVerification(
+	if err := w.email.SendEmailVerification(
 		p.To,
 		p.Code,
 		p.BaseURL,
-	)
-	if err != nil {
+	); err != nil {
 		w.logger.Error().
 			Err(err).
 			Str("type", "email_verification").
@@ -88,12 +86,11 @@ func (w *Worker) handlePasswordResetTask(ctx context.Context, t *asynq.Task) err
 		Str("to", p.To).
 		Msg("processing password reset task")
 
-	err := w.email.SendPasswordReset(
+	if err := w.email.SendPasswordReset(
 		p.To,
 		p.ResetURL,
 		p.BaseURL,
-	)
-	if err != nil {
+	); err != nil {
 		w.logger.Error().
 			Err(err).
 			Str("type", "password_reset").

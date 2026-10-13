@@ -341,7 +341,7 @@ func (r *BookRepository) MoveBook(
 		"user_id":   userID,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to move move: %w", err)
+		return nil, fmt.Errorf("failed to move book: %w", err)
 	}
 
 	bookItem, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[book.Book])
@@ -389,5 +389,42 @@ func (r *BookRepository) DeleteBook(
 	}
 
 	return &deletedBook, nil
+}
 
+func (r *BookRepository) MarkBookProcessing(
+	ctx context.Context,
+	userID, bookID uuid.UUID,
+) (*book.Book, error) {
+	stmt := `
+		UPDATE books
+		SET
+			status = 'processing',
+			error_message = NULL,
+			indexing_status = 'pending',
+    		indexing_error = NULL
+		WHERE
+			id = @book_id
+			AND user_id = @user_id
+		RETURNING
+		*
+	`
+
+	rows, err := r.server.DB.Pool.Query(ctx, stmt, pgx.NamedArgs{
+		"book_id": bookID,
+		"user_id": userID,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("failed to mark book processing: %w", err)
+	}
+
+	bookItem, err := pgx.CollectOneRow(rows, pgx.RowToStructByName[book.Book])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrBookNotFound
+		}
+
+		return nil, fmt.Errorf("failed to collect book: %w", err)
+	}
+
+	return &bookItem, nil
 }

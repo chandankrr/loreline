@@ -180,3 +180,49 @@ func (h *BookHandler) DeleteBook(c echo.Context) error {
 		&dto.DeleteBookPayload{},
 	)(c)
 }
+
+func (h *BookHandler) CompleteBook(c echo.Context) error {
+	return Handle(
+		h.Handler,
+		func(c echo.Context, payload *dto.GetBookPayload) (*book.Book, error) {
+			userID := middleware.GetUserID(c)
+
+			result, err := h.bookService.CompleteBookUpload(
+				c.Request().Context(),
+				userID,
+				payload.ID,
+			)
+			if err != nil {
+				switch {
+				case errors.Is(err, service.ErrBookNotFound):
+					return nil, errs.NewNotFoundError("Book doesn't exist", false, nil)
+
+				case errors.Is(err, service.ErrFileNotFound):
+					return nil, errs.NewNotFoundError(
+						"No uploaded file found for this book. Please upload the file first.",
+						false, nil,
+					)
+
+				case errors.Is(err, service.ErrIncompletePDF):
+					return nil, errs.NewUnprocessableContentError(
+						"The uploaded PDF was incomplete. Please try again.",
+						false, nil,
+					)
+
+				case errors.Is(err, service.ErrInvalidPDFHeader):
+					return nil, errs.NewUnsupportedMediaTypeError(
+						"This file is not a valid PDF.",
+						false, nil,
+					)
+
+				default:
+					return nil, err
+				}
+			}
+
+			return result, nil
+		},
+		http.StatusOK,
+		&dto.GetBookPayload{},
+	)(c)
+}

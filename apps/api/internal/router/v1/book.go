@@ -19,4 +19,5 @@ func registerBookRoutes(
 	books.PATCH("/:id", h.UpdateBook)
 	books.POST("/:id/move", h.MoveBook)
 	books.DELETE("/:id", h.DeleteBook)
+	books.POST("/:id/complete", h.CompleteBook)
 }

@@ -93,6 +93,48 @@ func NewTooManyRequestsError(message string, override bool) *HTTPError {
 	}
 }
 
+func NewUnprocessableContentError(
+	message string,
+	override bool,
+	code *string,
+) *HTTPError {
+	formattedCode := MakeUpperCaseWithUnderscores(
+		http.StatusText(http.StatusUnprocessableEntity),
+	)
+
+	if code != nil {
+		formattedCode = *code
+	}
+
+	return &HTTPError{
+		Code:     formattedCode,
+		Message:  message,
+		Status:   http.StatusUnprocessableEntity,
+		Override: override,
+	}
+}
+
+func NewUnsupportedMediaTypeError(
+	message string,
+	override bool,
+	code *string,
+) *HTTPError {
+	formattedCode := MakeUpperCaseWithUnderscores(
+		http.StatusText(http.StatusUnsupportedMediaType),
+	)
+
+	if code != nil {
+		formattedCode = *code
+	}
+
+	return &HTTPError{
+		Code:     formattedCode,
+		Message:  message,
+		Status:   http.StatusUnsupportedMediaType,
+		Override: override,
+	}
+}
+
 func ValidationError(err error) *HTTPError {
 	return NewBadRequestError("Validation failed: "+err.Error(), false, nil, nil, nil)
 }
