@@ -22,37 +22,9 @@ func (p *CreateBookPayload) Validate() error {
 	return validate.Struct(p)
 }
 
-type BookResponse struct {
-	ID               uuid.UUID  `json:"id"`
-	UserID           uuid.UUID  `json:"userId"`
-	FolderID         *uuid.UUID `json:"folderId"`
-	Title            string     `json:"title"`
-	Author           *string    `json:"author"`
-	OriginalFilename string     `json:"originalFilename"`
-	MimeType         string     `json:"mimeType"`
-	FileSize         int64      `json:"fileSize"`
-	CreatedAt        time.Time  `json:"createdAt"`
-	UpdatedAt        time.Time  `json:"updatedAt"`
-}
-
-func ToBookResponse(b *book.Book) *BookResponse {
-	return &BookResponse{
-		ID:               b.ID,
-		UserID:           b.UserID,
-		FolderID:         b.FolderID,
-		Title:            b.Title,
-		Author:           b.Author,
-		OriginalFilename: b.OriginalFilename,
-		MimeType:         b.MimeType,
-		FileSize:         b.FileSize,
-		CreatedAt:        b.CreatedAt,
-		UpdatedAt:        b.UpdatedAt,
-	}
-}
-
 type CreateBookResponse struct {
-	Book      BookResponse `json:"book"`
-	UploadURL string       `json:"uploadUrl"`
+	Book      book.Book `json:"book"`
+	UploadURL string    `json:"uploadUrl"`
 }
 
 type ListBooksQuery struct {
@@ -114,6 +86,24 @@ type DeleteBookPayload struct {
 }
 
 func (p *DeleteBookPayload) Validate() error {
+	validate := validator.New()
+	return validate.Struct(p)
+}
+
+type CompleteBookPayload struct {
+	ID uuid.UUID `param:"id" validate:"required,uuid"`
+}
+
+func (p *CompleteBookPayload) Validate() error {
+	validate := validator.New()
+	return validate.Struct(p)
+}
+
+type DownloadBookPayload struct {
+	ID uuid.UUID `param:"id" validate:"required,uuid"`
+}
+
+func (p *DownloadBookPayload) Validate() error {
 	validate := validator.New()
 	return validate.Struct(p)
 }

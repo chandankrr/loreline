@@ -46,7 +46,7 @@ func (h *BookHandler) CreateBook(c echo.Context) error {
 			}
 
 			return &dto.CreateBookResponse{
-				Book:      *dto.ToBookResponse(createdBook),
+				Book:      *createdBook,
 				UploadURL: uploadUrl,
 			}, nil
 		},
@@ -101,7 +101,7 @@ func (h *BookHandler) GetBook(c echo.Context) error {
 func (h *BookHandler) UpdateBook(c echo.Context) error {
 	return Handle(
 		h.Handler,
-		func(c echo.Context, payload *dto.UpdateBookPayload) (*dto.BookResponse, error) {
+		func(c echo.Context, payload *dto.UpdateBookPayload) (*book.Book, error) {
 			userID := middleware.GetUserID(c)
 
 			updatedBook, err := h.bookService.UpdateBook(
@@ -117,7 +117,7 @@ func (h *BookHandler) UpdateBook(c echo.Context) error {
 				return nil, err
 			}
 
-			return dto.ToBookResponse(updatedBook), nil
+			return updatedBook, nil
 		},
 		http.StatusOK,
 		&dto.UpdateBookPayload{},
@@ -127,10 +127,10 @@ func (h *BookHandler) UpdateBook(c echo.Context) error {
 func (h *BookHandler) MoveBook(c echo.Context) error {
 	return Handle(
 		h.Handler,
-		func(c echo.Context, payload *dto.MoveBookPayload) (*dto.BookResponse, error) {
+		func(c echo.Context, payload *dto.MoveBookPayload) (*book.Book, error) {
 			userID := middleware.GetUserID(c)
 
-			updatedBook, err := h.bookService.MoveBook(
+			result, err := h.bookService.MoveBook(
 				c.Request().Context(),
 				userID,
 				payload.ID,
@@ -149,7 +149,7 @@ func (h *BookHandler) MoveBook(c echo.Context) error {
 				}
 			}
 
-			return dto.ToBookResponse(updatedBook), nil
+			return result, nil
 		},
 		http.StatusOK,
 		&dto.MoveBookPayload{},
@@ -184,7 +184,7 @@ func (h *BookHandler) DeleteBook(c echo.Context) error {
 func (h *BookHandler) CompleteBook(c echo.Context) error {
 	return Handle(
 		h.Handler,
-		func(c echo.Context, payload *dto.GetBookPayload) (*book.Book, error) {
+		func(c echo.Context, payload *dto.CompleteBookPayload) (*book.Book, error) {
 			userID := middleware.GetUserID(c)
 
 			result, err := h.bookService.CompleteBookUpload(
@@ -223,14 +223,14 @@ func (h *BookHandler) CompleteBook(c echo.Context) error {
 			return result, nil
 		},
 		http.StatusOK,
-		&dto.GetBookPayload{},
+		&dto.CompleteBookPayload{},
 	)(c)
 }
 
 func (h *BookHandler) DownloadBook(c echo.Context) error {
 	return Handle(
 		h.Handler,
-		func(c echo.Context, payload *dto.GetBookPayload) (*dto.DownloadBookResponse, error) {
+		func(c echo.Context, payload *dto.DownloadBookPayload) (*dto.DownloadBookResponse, error) {
 			userID := middleware.GetUserID(c)
 
 			url, err := h.bookService.GetBookDownloadURL(
@@ -251,6 +251,6 @@ func (h *BookHandler) DownloadBook(c echo.Context) error {
 			}, nil
 		},
 		http.StatusOK,
-		&dto.GetBookPayload{},
+		&dto.DownloadBookPayload{},
 	)(c)
 }
