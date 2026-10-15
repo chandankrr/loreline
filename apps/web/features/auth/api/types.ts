@@ -4,59 +4,59 @@ import type { apiContract } from "@loreline/openapi/contracts";
 
 import type { TRequests } from "@/api/types";
 
-export type TRegisterPayload = TRequests["Authentication"]["register"]["body"];
+export type TRegisterPayload = TRequests["authentication"]["register"]["body"];
 export type TRegisterResponse = ServerInferResponseBody<
-  typeof apiContract.Authentication.register,
+  typeof apiContract.authentication.register,
   201
 >;
 
-export type TLoginPayload = TRequests["Authentication"]["login"]["body"];
+export type TLoginPayload = TRequests["authentication"]["login"]["body"];
 export type TLoginResponse = ServerInferResponseBody<
-  typeof apiContract.Authentication.login,
+  typeof apiContract.authentication.login,
   200
 >;
 
-export type TLogoutPayload = TRequests["Authentication"]["logout"]["body"];
+export type TLogoutPayload = TRequests["authentication"]["logout"]["body"];
 export type TLogoutResponse = ServerInferResponseBody<
-  typeof apiContract.Authentication.logout,
+  typeof apiContract.authentication.logout,
   204
 >;
 
 export type TRefreshPayload =
-  TRequests["Authentication"]["refreshToken"]["body"];
+  TRequests["authentication"]["refreshToken"]["body"];
 export type TRefreshResponse = ServerInferResponseBody<
-  typeof apiContract.Authentication.refreshToken,
+  typeof apiContract.authentication.refreshToken,
   200
 >;
 
 export type TVerifyEmailPayload =
-  TRequests["Authentication"]["verifyEmail"]["body"];
+  TRequests["authentication"]["verifyEmail"]["body"];
 export type TVerifyEmailResponse = ServerInferResponseBody<
-  typeof apiContract.Authentication.verifyEmail,
+  typeof apiContract.authentication.verifyEmail,
   200
 >;
 
 export type TResendEmailVerificationPayload =
-  TRequests["Authentication"]["resendEmailVerification"]["body"];
+  TRequests["authentication"]["resendEmailVerification"]["body"];
 export type TResendEmailVerificationResponse = ServerInferResponseBody<
-  typeof apiContract.Authentication.resendEmailVerification,
+  typeof apiContract.authentication.resendEmailVerification,
   200
 >;
 
 export type TForgotPasswordPayload =
-  TRequests["Authentication"]["forgotPassword"]["body"];
+  TRequests["authentication"]["forgotPassword"]["body"];
 export type TForgotPasswordResponse = ServerInferResponseBody<
-  typeof apiContract.Authentication.forgotPassword,
+  typeof apiContract.authentication.forgotPassword,
   200
 >;
 
 export type TResetPasswordPayload =
-  TRequests["Authentication"]["resetPassword"]["body"];
+  TRequests["authentication"]["resetPassword"]["body"];
 export type TResetPasswordResponse = ServerInferResponseBody<
-  typeof apiContract.Authentication.resetPassword,
+  typeof apiContract.authentication.resetPassword,
   200
 >;
 
 export type TCurrentUserResponse = ServerInferResponseBody<
-  typeof apiContract.Authentication.me
+  typeof apiContract.authentication.me
 >;

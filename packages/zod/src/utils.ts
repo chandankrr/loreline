@@ -2,10 +2,8 @@ import { z } from "zod";
 
 export type PaginatedResponse<T> = {
   data: T[];
-  total: number;
-  page: number;
-  limit: number;
-  totalPages: number;
+  nextCursor: string;
+  hasMore: boolean;
 };
 
 export const schemaWithPagination = <T>(
@@ -13,10 +11,8 @@ export const schemaWithPagination = <T>(
 ): z.ZodSchema<PaginatedResponse<T>> =>
   z.object({
     data: z.array(schema),
-    total: z.number(),
-    page: z.number(),
-    limit: z.number(),
-    totalPages: z.number(),
+    nextCursor: z.string(),
+    hasMore: z.boolean(),
   });
 
 export const ZMessageResponse = z.object({

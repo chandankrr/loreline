@@ -107,7 +107,7 @@ export const folderContract = c.router(
       method: "DELETE",
       description: "Delete a folder",
       responses: {
-        201: z.void(),
+        204: z.void(),
       },
       metadata: metadata,
     },

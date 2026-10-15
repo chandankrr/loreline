@@ -56,7 +56,7 @@ export const register = async ({
   api: TApiClient;
   data: TRegisterPayload;
 }): Promise<TRegisterResponse> => {
-  const res = await api.Authentication.register({ body: data });
+  const res = await api.authentication.register({ body: data });
 
   if (res.status === 201) {
     return res.body;
@@ -72,7 +72,7 @@ export const login = async ({
   api: TApiClient;
   data: TLoginPayload;
 }): Promise<TLoginResponse> => {
-  const res = await api.Authentication.login({ body: data });
+  const res = await api.authentication.login({ body: data });
 
   if (res.status === 200) {
     return res.body;
@@ -86,7 +86,7 @@ export const logout = async ({
 }: {
   api: TApiClient;
 }): Promise<TLogoutResponse> => {
-  const res = await api.Authentication.logout({
+  const res = await api.authentication.logout({
     body: undefined,
   });
 
@@ -102,7 +102,7 @@ export const refresh = async ({
 }: {
   api: TApiClient;
 }): Promise<TRefreshResponse> => {
-  const res = await api.Authentication.refreshToken({
+  const res = await api.authentication.refreshToken({
     body: undefined,
   });
 
@@ -118,7 +118,7 @@ export const currentUser = async ({
 }: {
   api: TApiClient;
 }): Promise<TCurrentUserResponse> => {
-  const res = await api.Authentication.me();
+  const res = await api.authentication.me();
 
   if (res.status === 200) {
     return res.body;
@@ -134,7 +134,7 @@ export const verifyEmail = async ({
   api: TApiClient;
   data: TVerifyEmailPayload;
 }): Promise<TVerifyEmailResponse> => {
-  const res = await api.Authentication.verifyEmail({ body: data });
+  const res = await api.authentication.verifyEmail({ body: data });
 
   if (res.status === 200) {
     return res.body;
@@ -150,7 +150,7 @@ export const resendEmailVerification = async ({
   api: TApiClient;
   data: TResendEmailVerificationPayload;
 }): Promise<TResendEmailVerificationResponse> => {
-  const res = await api.Authentication.resendEmailVerification({
+  const res = await api.authentication.resendEmailVerification({
     body: data,
   });
 
@@ -168,7 +168,7 @@ export const forgotPassword = async ({
   api: TApiClient;
   data: TForgotPasswordPayload;
 }): Promise<TForgotPasswordResponse> => {
-  const res = await api.Authentication.forgotPassword({ body: data });
+  const res = await api.authentication.forgotPassword({ body: data });
 
   if (res.status === 200) {
     return res.body;
@@ -184,7 +184,7 @@ export const resetPassword = async ({
   api: TApiClient;
   data: TResetPasswordPayload;
 }): Promise<TResetPasswordResponse> => {
-  const res = await api.Authentication.resetPassword({ body: data });
+  const res = await api.authentication.resetPassword({ body: data });
 
   if (res.status === 200) {
     return res.body;
