@@ -64,7 +64,7 @@ func (s *BookService) PrepareBook(
 		return err // transient, let asynq retry
 	}
 
-	chunks := chunk.ChunkPages(pages, chunk.MaxCharacters, chunk.OverlapCharacters)
+	chunks := chunk.ChunkPagesDefault(pages)
 
 	preparedBook, err := s.bookRepo.SavePreparedBook(
 		ctx,

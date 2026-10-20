@@ -24,24 +24,32 @@ type Chunk struct {
 func splitLongSentence(sentence string, maxCharacters int) []string {
 	words := strings.Fields(sentence)
 	var parts []string
-	current := ""
+
+	var current strings.Builder
+	currentLength := 0
 
 	for _, word := range words {
-		if current != "" &&
-			utf8.RuneCountInString(current)+utf8.RuneCountInString(word)+1 > maxCharacters {
-			parts = append(parts, current)
-			current = ""
+		wordLength := utf8.RuneCountInString(word)
+
+		if currentLength > 0 &&
+			currentLength+1+wordLength > maxCharacters {
+			parts = append(parts, current.String())
+
+			current.Reset()
+			currentLength = 0
 		}
 
-		if current != "" {
-			current += " "
+		if currentLength > 0 {
+			current.WriteByte(' ')
+			currentLength++
 		}
 
-		current += word
+		current.WriteString(word)
+		currentLength += wordLength
 	}
 
-	if current != "" {
-		parts = append(parts, current)
+	if currentLength > 0 {
+		parts = append(parts, current.String())
 	}
 
 	return parts
@@ -66,6 +74,11 @@ func splitSentences(text string, maxCharacters int) []string {
 	}
 
 	return out
+}
+
+// ChunkPagesDefault splits pages using the default chunking configuration.
+func ChunkPagesDefault(pages []string) []Chunk {
+	return ChunkPages(pages, MaxCharacters, OverlapCharacters)
 }
 
 // ChunkPages splits pages into overlapping, sentence-aligned chunks.
