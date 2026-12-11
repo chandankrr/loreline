@@ -1,5 +1,7 @@
 import type { PropsWithChildren } from "react";
 
+import { NuqsAdapter } from "nuqs/adapters/next/app";
+
 import { Toaster } from "@loreline/ui/components/toast";
 import { TooltipProvider } from "@loreline/ui/components/tooltip";
 
@@ -10,10 +12,12 @@ import { QueryProvider } from "./query-provider";
 export const AppProvider = ({ children }: PropsWithChildren) => {
   return (
     <QueryProvider>
-      <AuthProvider>
-        <TooltipProvider>{children}</TooltipProvider>
+      <NuqsAdapter>
+        <AuthProvider>
+          <TooltipProvider>{children}</TooltipProvider>
+        </AuthProvider>
         <Toaster />
-      </AuthProvider>
+      </NuqsAdapter>
     </QueryProvider>
   );
 };

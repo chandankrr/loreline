@@ -110,11 +110,11 @@ func (s *BookService) extractPages(
 	ctx context.Context,
 	b *book.Book,
 ) ([]string, error) {
-	body, err := s.awsClient.S3.GetObject(ctx, b.ObjectKey)
+	obj, err := s.awsClient.S3.GetObject(ctx, b.ObjectKey)
 	if err != nil {
 		return nil, fmt.Errorf("failed to download PDF: %w", err)
 	}
-	defer body.Close()
+	defer obj.Body.Close()
 
 	file, err := os.CreateTemp("", "loreline-book-*.pdf")
 	if err != nil {
@@ -123,7 +123,7 @@ func (s *BookService) extractPages(
 	defer os.Remove(file.Name())
 	defer file.Close()
 
-	size, err := io.Copy(file, body)
+	size, err := io.Copy(file, obj.Body)
 	if err != nil {
 		return nil, fmt.Errorf("failed to buffer PDF: %w", err)
 	}

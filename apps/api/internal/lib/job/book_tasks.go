@@ -28,10 +28,10 @@ func NewBookPrepareTask(bookID uuid.UUID, userID uuid.UUID) (*asynq.Task, error)
 	}
 
 	return asynq.NewTask(TaskBookPrepare, payload,
-		asynq.MaxRetry(3),
+		asynq.MaxRetry(2),
 		asynq.Queue("default"),
-		asynq.Timeout(10*time.Minute),
-		asynq.Unique(15*time.Minute),
+		asynq.Timeout(5*time.Minute),
+		asynq.Unique(5*time.Minute),
 	), nil
 }
 
@@ -50,9 +50,9 @@ func NewBookIndexTask(bookID uuid.UUID, userID uuid.UUID) (*asynq.Task, error) {
 	}
 
 	return asynq.NewTask(TaskBookIndex, payload,
-		asynq.MaxRetry(3),
+		asynq.MaxRetry(2),
 		asynq.Queue("default"),
-		asynq.Timeout(30*time.Minute),
-		asynq.Unique(30*time.Minute),
+		asynq.Timeout(10*time.Minute),
+		asynq.Unique(10*time.Minute),
 	), nil
 }

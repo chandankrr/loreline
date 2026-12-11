@@ -47,7 +47,7 @@ func (s *S3Client) CreateUploadURL(
 			ContentLength: aws.Int64(fileSize),
 		},
 		func(o *s3.PresignOptions) {
-			o.Expires = 15 * time.Minute
+			o.Expires = 10 * time.Minute
 		},
 	)
 	if err != nil {
@@ -68,7 +68,7 @@ func (s *S3Client) CreateDownloadURL(
 			Key:    aws.String(objectKey),
 		},
 		func(options *s3.PresignOptions) {
-			options.Expires = 10 * time.Minute
+			options.Expires = 60 * time.Minute
 		},
 	)
 	if err != nil {
@@ -81,37 +81,27 @@ func (s *S3Client) CreateDownloadURL(
 func (s *S3Client) GetObject(
 	ctx context.Context,
 	objectKey string,
-) (io.ReadCloser, error) {
-	result, err := s.client.GetObject(
+) (*s3.GetObjectOutput, error) {
+	return s.client.GetObject(
 		ctx,
 		&s3.GetObjectInput{
 			Bucket: aws.String(s.bucket),
 			Key:    aws.String(objectKey),
 		},
 	)
-	if err != nil {
-		return nil, err
-	}
-
-	return result.Body, nil
 }
 
 func (s *S3Client) HeadObject(
 	ctx context.Context,
 	objectKey string,
 ) (*s3.HeadObjectOutput, error) {
-	result, err := s.client.HeadObject(
+	return s.client.HeadObject(
 		ctx,
 		&s3.HeadObjectInput{
 			Bucket: aws.String(s.bucket),
 			Key:    aws.String(objectKey),
 		},
 	)
-	if err != nil {
-		return nil, err
-	}
-
-	return result, nil
 }
 
 func (s *S3Client) ReadObjectPrefix(

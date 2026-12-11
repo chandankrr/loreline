@@ -31,7 +31,10 @@ export const bookContract = c.router(
           contentType: true,
         }),
       responses: {
-        201: ZBook,
+        201: z.object({
+          book: ZBook,
+          uploadUrl: z.string().url(),
+        }),
       },
       metadata: metadata,
     },
@@ -106,19 +109,19 @@ export const bookContract = c.router(
       metadata: metadata,
     },
 
-    completeBookUpload: {
-      summary: "Complete Book Upload",
+    completeBook: {
+      summary: "Complete Book",
       path: "/:id/complete",
       method: "POST",
       description: "Verifiy book upload and start book preparation",
       body: z.void(),
       responses: {
-        200: ZBook,
+        202: ZBook,
       },
       metadata: metadata,
     },
 
-    downloadBook: {
+    downloadBookUrl: {
       summary: "Download Book Url",
       path: "/:id/download-url",
       method: "GET",

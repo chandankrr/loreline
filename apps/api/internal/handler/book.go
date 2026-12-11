@@ -222,7 +222,7 @@ func (h *BookHandler) CompleteBook(c echo.Context) error {
 
 			return result, nil
 		},
-		http.StatusOK,
+		http.StatusAccepted,
 		&dto.CompleteBookPayload{},
 	)(c)
 }

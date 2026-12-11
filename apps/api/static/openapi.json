@@ -1227,7 +1227,8 @@
                   },
                   "folderId": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "nullable": true
                   }
                 },
                 "required": [
@@ -1247,117 +1248,131 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "id": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "userId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "folderId": {
-                      "type": "string",
-                      "format": "uuid"
-                    },
-                    "title": {
-                      "type": "string"
-                    },
-                    "author": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "objectKey": {
-                      "type": "string"
-                    },
-                    "originalFilename": {
-                      "type": "string"
-                    },
-                    "mimeType": {
-                      "type": "string"
-                    },
-                    "fileSize": {
-                      "type": "number"
-                    },
-                    "pageCount": {
-                      "type": "number"
-                    },
-                    "status": {
-                      "type": "string",
-                      "enum": [
-                        "processing",
-                        "ready",
-                        "failed"
+                    "book": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "userId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "folderId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "nullable": true
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "author": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "objectKey": {
+                          "type": "string"
+                        },
+                        "originalFilename": {
+                          "type": "string"
+                        },
+                        "mimeType": {
+                          "type": "string"
+                        },
+                        "fileSize": {
+                          "type": "number"
+                        },
+                        "pageCount": {
+                          "type": "number"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "processing",
+                            "ready",
+                            "failed"
+                          ]
+                        },
+                        "indexingStatus": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "indexing",
+                            "ready",
+                            "failed"
+                          ]
+                        },
+                        "totalChunks": {
+                          "type": "number"
+                        },
+                        "indexedChunks": {
+                          "type": "number"
+                        },
+                        "indexingAttempts": {
+                          "type": "number"
+                        },
+                        "indexingError": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "indexingUpdatedAt": {
+                          "type": "string"
+                        },
+                        "lastPage": {
+                          "type": "number"
+                        },
+                        "progress": {
+                          "type": "number"
+                        },
+                        "errorMessage": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "lastOpenedAt": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "userId",
+                        "folderId",
+                        "title",
+                        "author",
+                        "objectKey",
+                        "originalFilename",
+                        "mimeType",
+                        "fileSize",
+                        "pageCount",
+                        "status",
+                        "indexingStatus",
+                        "totalChunks",
+                        "indexedChunks",
+                        "indexingAttempts",
+                        "indexingError",
+                        "indexingUpdatedAt",
+                        "lastPage",
+                        "progress",
+                        "errorMessage",
+                        "lastOpenedAt",
+                        "createdAt",
+                        "updatedAt"
                       ]
                     },
-                    "indexingStatus": {
+                    "uploadUrl": {
                       "type": "string",
-                      "enum": [
-                        "pending",
-                        "indexing",
-                        "ready",
-                        "failed"
-                      ]
-                    },
-                    "totalChunks": {
-                      "type": "number"
-                    },
-                    "indexedChunks": {
-                      "type": "number"
-                    },
-                    "indexingAttempts": {
-                      "type": "number"
-                    },
-                    "indexingError": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "indexingUpdatedAt": {
-                      "type": "string"
-                    },
-                    "lastPage": {
-                      "type": "number"
-                    },
-                    "progress": {
-                      "type": "number"
-                    },
-                    "errorMessage": {
-                      "type": "string",
-                      "nullable": true
-                    },
-                    "lastOpenedAt": {
-                      "type": "string"
-                    },
-                    "createdAt": {
-                      "type": "string"
-                    },
-                    "updatedAt": {
-                      "type": "string"
+                      "format": "uri"
                     }
                   },
                   "required": [
-                    "id",
-                    "userId",
-                    "folderId",
-                    "title",
-                    "author",
-                    "objectKey",
-                    "originalFilename",
-                    "mimeType",
-                    "fileSize",
-                    "pageCount",
-                    "status",
-                    "indexingStatus",
-                    "totalChunks",
-                    "indexedChunks",
-                    "indexingAttempts",
-                    "indexingError",
-                    "indexingUpdatedAt",
-                    "lastPage",
-                    "progress",
-                    "errorMessage",
-                    "lastOpenedAt",
-                    "createdAt",
-                    "updatedAt"
+                    "book",
+                    "uploadUrl"
                   ]
                 }
               }
@@ -1424,7 +1439,8 @@
                           },
                           "folderId": {
                             "type": "string",
-                            "format": "uuid"
+                            "format": "uuid",
+                            "nullable": true
                           },
                           "title": {
                             "type": "string"
@@ -1588,7 +1604,8 @@
                     },
                     "folderId": {
                       "type": "string",
-                      "format": "uuid"
+                      "format": "uuid",
+                      "nullable": true
                     },
                     "title": {
                       "type": "string"
@@ -1764,7 +1781,8 @@
                     },
                     "folderId": {
                       "type": "string",
-                      "format": "uuid"
+                      "format": "uuid",
+                      "nullable": true
                     },
                     "title": {
                       "type": "string"
@@ -1964,7 +1982,8 @@
                     },
                     "folderId": {
                       "type": "string",
-                      "format": "uuid"
+                      "format": "uuid",
+                      "nullable": true
                     },
                     "title": {
                       "type": "string"
@@ -2081,7 +2100,7 @@
     "/api/v1/books/{id}/complete": {
       "post": {
         "description": "Verifiy book upload and start book preparation",
-        "summary": "Complete Book Upload",
+        "summary": "Complete Book",
         "tags": [
           "book"
         ],
@@ -2095,7 +2114,7 @@
             }
           }
         ],
-        "operationId": "completeBookUpload",
+        "operationId": "completeBook",
         "requestBody": {
           "description": "Body",
           "content": {
@@ -2105,8 +2124,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "200",
+          "202": {
+            "description": "202",
             "content": {
               "application/json": {
                 "schema": {
@@ -2122,7 +2141,8 @@
                     },
                     "folderId": {
                       "type": "string",
-                      "format": "uuid"
+                      "format": "uuid",
+                      "nullable": true
                     },
                     "title": {
                       "type": "string"
@@ -2253,7 +2273,7 @@
             }
           }
         ],
-        "operationId": "downloadBook",
+        "operationId": "downloadBookUrl",
         "responses": {
           "200": {
             "description": "200",

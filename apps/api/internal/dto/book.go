@@ -9,7 +9,7 @@ import (
 )
 
 type CreateBookPayload struct {
-	Filename    string     `json:"filename" validate:"required"`
+	Filename    string     `json:"fileName" validate:"required,min=1,max=180"`
 	FileSize    int64      `json:"fileSize" validate:"required,gt=0,lte=50000000"`
 	ContentType string     `json:"contentType" validate:"required,oneof=application/pdf"`
 	Title       *string    `json:"title" validate:"omitempty,min=1,max=180"`
